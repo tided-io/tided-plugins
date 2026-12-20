@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"compress/zlib"
+	"encoding/ascii85"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os/exec"
@@ -191,5 +193,79 @@ func TestCLIStdioProtocol(t *testing.T) {
 	}
 	if !strings.Contains(resp.Text, "Hello from isolated PDF plugin") || resp.SourceAsOf != "2026-12-19T12:00:00Z" {
 		t.Fatalf("unexpected CLI response: %+v", resp)
+	}
+}
+
+func TestExtractPDFChainedFiltersIndirectLengthAndToUnicodeCMap(t *testing.T) {
+	now := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+
+	// Content stream uses subsetted font /F2+0 (glyph codes 0x01..0x05 via beginbfchar & beginbfrange)
+	// and /F3 (2-byte CID hex string <00100011> via beginbfchar), encoded with FlateDecode -> ASCII85Decode!
+	content := "BT\n/F2+0 12 Tf\n1 0 0 1 72 720 Tm\n(\x01\x02\x03\x04\x05) Tj\n/F3 10 Tf\n1 0 0 1 72 700 Tm\n<00100011> Tj\nET\n"
+	var zb bytes.Buffer
+	zw := zlib.NewWriter(&zb)
+	_, _ = zw.Write([]byte(content))
+	_ = zw.Close()
+
+	var a85 bytes.Buffer
+	aw := ascii85.NewEncoder(&a85)
+	_, _ = aw.Write(zb.Bytes())
+	_ = aw.Close()
+	a85Bytes := append(a85.Bytes(), []byte("~>")...)
+
+	// CMap for /F2+0: 0x01 -> 'T', 0x02 -> 'I', 0x03..0x05 -> 'D', 'E', 'D' (via beginbfrange!)
+	cmap1 := `begincmap
+1 begincodespacerange
+<00> <7F>
+endcodespacerange
+2 beginbfchar
+<01> <0054>
+<02> <0049>
+endbfchar
+1 beginbfrange
+<03> <05> [ <0044> <0045> <0044> ]
+endbfrange
+endcmap`
+	var zc1 bytes.Buffer
+	zw1 := zlib.NewWriter(&zc1)
+	_, _ = zw1.Write([]byte(cmap1))
+	_ = zw1.Close()
+
+	// CMap for /F3: 2-byte codes <0010> -> 'O', <0011> -> 'K' via beginbfrange incrementing <004F> -> 'O', 'P' (use array for O, K).
+	cmap2 := `begincmap
+1 begincodespacerange
+<0000> <FFFF>
+endcodespacerange
+2 beginbfchar
+<0010> <004F>
+<0011> <004B>
+endbfchar
+endcmap`
+	hexCMap2 := hex.EncodeToString([]byte(cmap2)) + ">"
+
+	// Build PDF with indirect /Font 1 0 R, indirect /Length 9 0 R, chained [ /ASCII85Decode /FlateDecode ], and /ASCIIHexDecode.
+	var pdf bytes.Buffer
+	pdf.WriteString("%PDF-1.4\n")
+	pdf.WriteString("1 0 obj\n<< /F2+0 5 0 R /F3 7 0 R >>\nendobj\n")
+	pdf.WriteString("2 0 obj\n<< /Type /Catalog /Pages 3 0 R >>\nendobj\n")
+	pdf.WriteString("3 0 obj\n<< /Type /Pages /Kids [ 4 0 R ] /Count 1 >>\nendobj\n")
+	pdf.WriteString("4 0 obj\n<< /Type /Page /Parent 3 0 R /Resources << /Font 1 0 R >> /Contents 8 0 R >>\nendobj\n")
+	pdf.WriteString("5 0 obj\n<< /Type /Font /Subtype /TrueType /Name /F2+0 /ToUnicode 6 0 R >>\nendobj\n")
+	pdf.WriteString(fmt.Sprintf("6 0 obj\n<< /Filter [ /FlateDecode ] /Length %d >>\nstream\n%sendstream\nendobj\n", zc1.Len(), zc1.String()))
+	pdf.WriteString("7 0 obj\n<< /Type /Font /Subtype /Type0 /ToUnicode 10 0 R >>\nendobj\n")
+	pdf.WriteString(fmt.Sprintf("8 0 obj\n<< /Filter [ /ASCII85Decode /FlateDecode ] /Length 9 0 R >>\nstream\n%sendstream\nendobj\n", string(a85Bytes)))
+	pdf.WriteString(fmt.Sprintf("9 0 obj\n%d\nendobj\n", len(a85Bytes)))
+	pdf.WriteString(fmt.Sprintf("10 0 obj\n<< /Filter /ASCIIHexDecode /Length %d >>\nstream\n%sendstream\nendobj\n", len(hexCMap2), hexCMap2))
+	pdf.WriteString("%%EOF\n")
+
+	resp, err := ExtractPDF(pdf.Bytes(), 10, 65536, now)
+	if err != nil {
+		t.Fatalf("ExtractPDF: %v", err)
+	}
+	if !strings.Contains(resp.Text, "TIDED") || !strings.Contains(resp.Text, "OK") {
+		t.Fatalf("expected ToUnicode + chained filter extraction 'TIDED' and 'OK', got:\n%s", resp.Text)
+	}
+	if resp.Coverage["text"] != "complete" {
+		t.Fatalf("expected complete coverage, got %+v (meta=%+v)", resp.Coverage, resp.Metadata)
 	}
 }
