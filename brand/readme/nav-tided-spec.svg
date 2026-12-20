@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="98" height="28" viewBox="0 0 98 28" fill="none">
+  <rect x="0.5" y="0.5" width="97" height="27" rx="8" fill="#1f1623" stroke="#36253c"/>
+  <circle cx="15" cy="14" r="3.5" fill="#e86f5c"/>
+  <text x="26" y="18" fill="#efe9f2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="500">tided-spec</text>
+</svg>

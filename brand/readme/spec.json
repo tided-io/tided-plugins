@@ -1,0 +1,266 @@
+{
+  "$schema": "https://raw.githubusercontent.com/grassclaw/markframe/main/spec.schema.json",
+  "extends": "../theme.json",
+  "attribution": "footer",
+  "hero": {
+    "wordmark": "TIDED PLUGINS",
+    "eyebrow": "ISOLATED SUBPROCESS READERS · DRIVERS · SEARCH",
+    "mark": {
+      "svg_file": "../hammerhead-animated.svg",
+      "preserve_colors": true,
+      "full_bleed": true,
+      "tile_from": "#75446f",
+      "tile_to": "#351333",
+      "tile_border": "#8d5d88"
+    },
+    "headline": [
+      "Extend TIDED cleanly.",
+      "Keep core isolated."
+    ],
+    "subtitle": [
+      "Standalone out-of-process readers, drivers, and BYOK search adapters",
+      "speaking tided-spec JSON over stdin/stdout with stripped environments."
+    ],
+    "alt": "TIDED Plugins — Isolated subprocess readers, drivers, and search adapters for TIDED.",
+    "chips": [
+      { "label": "Apache-2.0", "accent": "teal" },
+      { "label": "tided.reader/v1", "accent": "cyan" },
+      { "label": "CGO_ENABLED=0", "accent": "blue" }
+    ],
+    "schematic": {
+      "title": "CORE · WIRE · PLUGIN",
+      "left": { "title": "TIDED", "sub": "fetch-worker" },
+      "center": { "title": "SPEC", "sub1": "stdin / stdout", "sub2": "stripped env" },
+      "right": { "title": "PLUGIN", "sub": "pdf · driver" },
+      "status": "crash-isolated  ·  8 MiB zip-bomb cap",
+      "status_accent": "teal",
+      "status_pulse": true
+    }
+  },
+  "nav": [
+    { "label": "Architecture", "url": "#architecture", "accent": "cyan" },
+    { "label": "PDF Reader", "url": "./readers/pdf/README.md", "accent": "teal" },
+    { "label": "Contracts", "url": "#contracts", "accent": "blue" },
+    { "label": "Quick Start", "url": "#quick-start", "accent": "amber" },
+    { "label": "tided-io/tided", "url": "https://github.com/tided-io/tided", "accent": "violet" },
+    { "label": "tided-spec", "url": "https://github.com/tided-io/tided-spec", "accent": "coral" }
+  ],
+  "feature": {
+    "eyebrow": "OUT-OF-PROCESS EXTENSION MODEL · APACHE-2.0 · DR-009",
+    "cta": "DESIGN NOTES ↗",
+    "url": "./docs/DESIGN.md",
+    "title": "Format-specific readers and drivers — zero core bloat.",
+    "lead": "Heavy parsers and custom browsers stay outside tided-io/tided in crash-isolated binaries.",
+    "lead_emphasis": "If a hostile file crashes a plugin, the keeper daemon and store stay intact.",
+    "pillars": [
+      {
+        "label": "01  CRASH-ISOLATED",
+        "accent": "teal",
+        "lines": [
+          "Stripped-env subprocess",
+          "execution over bounded",
+          "stdin/stdout JSON."
+        ]
+      },
+      {
+        "label": "02  PURE-GO PDF",
+        "accent": "cyan",
+        "lines": [
+          "Chained /Filter pipes,",
+          "indirect /Length, and",
+          "/ToUnicode CMaps."
+        ]
+      },
+      {
+        "label": "03  DRIVER SEAM",
+        "accent": "blue",
+        "lines": [
+          "Drop-in Rust, Zig, or",
+          "Playwright browsers via",
+          "tided-driver-<slug>."
+        ]
+      },
+      {
+        "label": "04  BYOK SEARCH",
+        "accent": "amber",
+        "lines": [
+          "Least-privilege seed",
+          "adapters returning URLs",
+          "only (zero SERP scrape)."
+        ]
+      }
+    ]
+  },
+  "cards": [
+    {
+      "slug": "pdf",
+      "eyebrow": "ACTIVE · ZERO-DEP GO",
+      "title": "readers/pdf (tided-reader-pdf)",
+      "url": "./readers/pdf/README.md",
+      "accent": "teal",
+      "lines": [
+        "Pure-Go PDF extractor: /ASCII85Decode + /FlateDecode,",
+        "/ToUnicode CMaps, /ModDate, 8 MiB zip-bomb ceiling."
+      ],
+      "footer": "CONTRACT  ·  tided.reader/v1 (CGO_ENABLED=0)"
+    },
+    {
+      "slug": "drivers",
+      "eyebrow": "EXTERNAL FETCH SEAM",
+      "title": "tided-driver-<slug>",
+      "url": "./docs/DESIGN.md",
+      "accent": "cyan",
+      "lines": [
+        "Reference external browser and acquisition drivers",
+        "honoring robots.txt, render_wait, and isolation."
+      ],
+      "footer": "CONTRACT  ·  tided fetch-worker JSON"
+    },
+    {
+      "slug": "search",
+      "eyebrow": "BYOK SEEDING SEAM",
+      "title": "tided-search-<slug>",
+      "url": "./docs/DESIGN.md",
+      "accent": "amber",
+      "lines": [
+        "Pluggable seed-URL search adapters scoped so",
+        "API keys never leak into fetch or discover workers."
+      ],
+      "footer": "CONTRACT  ·  tided.search/v1"
+    },
+    {
+      "slug": "spec",
+      "eyebrow": "SHARED WIRE SCHEMAS",
+      "title": "tided-io/tided-spec",
+      "url": "https://github.com/tided-io/tided-spec",
+      "accent": "blue",
+      "lines": [
+        "Canonical Draft 2020-12 JSON Schemas & golden",
+        "fixtures shared across Core and all plugins."
+      ],
+      "footer": "SCHEMAS  ·  reader · freshness · envelope · toml"
+    }
+  ],
+  "blocks": {
+    "sec-arch": {
+      "type": "section",
+      "variant": "monograph",
+      "level": 2,
+      "anchor": "architecture",
+      "index": "01",
+      "eyebrow": "PROCESS & CONTRACT BOUNDARY",
+      "title": "Core + Plugins Architecture",
+      "meta": "ZERO SHARED MEMORY",
+      "accent": "cyan"
+    },
+    "arch-layers": {
+      "type": "diagram",
+      "variant": "layers",
+      "title": "TIDED OPEN-SOURCE PLUGIN BOUNDARY",
+      "caption": "STRICT SUBPROCESS ISOLATION · VERIFIED VIA TIDED-SPEC",
+      "layers": [
+        {
+          "label": "CONTRACTS",
+          "sub": "tided-io/tided-spec",
+          "accent": "blue",
+          "items": ["tided.reader/v1", "tided.search/v1", "fetch-worker JSON"],
+          "tag": "DRAFT 2020-12"
+        },
+        {
+          "label": "CORE DISPATCH",
+          "sub": "tided-io/tided",
+          "accent": "cyan",
+          "items": ["fetch-worker", "internal/reader", "exposure=structured"],
+          "tag": "STRIPPED ENV"
+        },
+        {
+          "label": "ISOLATED PLUGINS",
+          "sub": "tided-io/tided-plugins",
+          "accent": "teal",
+          "items": ["tided-reader-pdf", "tided-driver-<slug>", "tided-search-<slug>"],
+          "tag": "CGO_ENABLED=0"
+        }
+      ]
+    },
+    "pdf-flow": {
+      "type": "diagram",
+      "variant": "schematic",
+      "title": "TIDED-READER-PDF PIPELINE",
+      "caption": "PURE-GO ZERO-DEP EXTRACTOR · FAIL-CLOSED ON ENCRYPTED OR MALFORMED INPUT",
+      "nodes": [
+        { "title": "RAW PDF", "sub": "base64 stdin", "accent": "blue", "arrow_label": "DECODE" },
+        { "title": "/FILTER", "sub1": "ASCII85 + Flate", "sub2": "8 MiB cap", "accent": "cyan", "highlight": true, "arrow_label": "FONTS" },
+        { "title": "TOUNICODE", "sub": "CMap UTF-16BE", "accent": "violet", "arrow_label": "EMIT" },
+        { "title": "INDEX", "sub": "text + ModDate", "accent": "teal" }
+      ],
+      "status": "readers/pdf: 3-OS CGO_ENABLED=0 · -race clean · zero third-party deps",
+      "status_accent": "teal",
+      "status_pulse": true
+    },
+    "sec-contracts": {
+      "type": "section",
+      "variant": "monograph",
+      "level": 2,
+      "anchor": "contracts",
+      "index": "02",
+      "eyebrow": "PLUGIN AREAS & WIRE STATUS",
+      "title": "Contracts & Reference Plugins",
+      "meta": "APACHE-2.0 · DCO",
+      "accent": "teal"
+    },
+    "plugins-table": {
+      "type": "table",
+      "variant": "booktabs",
+      "caption": "TABLE 1 — PLUGIN DIRECTORIES AND WIRE CONTRACTS",
+      "copy_fallback": true,
+      "columns": [
+        { "label": "Directory", "style": "mono" },
+        { "label": "Contract", "style": "mono" },
+        { "label": "Role", "style": "sans" },
+        { "label": "Status", "align": "right", "style": "status" }
+      ],
+      "rows": [
+        ["readers/pdf/", "tided.reader/v1", "Pure-Go PDF text & /ModDate extractor", { "text": "active", "accent": "teal" }],
+        ["drivers/", "fetch-worker JSON", "External browser & acquisition drivers", { "text": "seam ready", "accent": "blue" }],
+        ["search/", "tided.search/v1", "Community BYOK seed-URL search adapters", { "text": "seam ready", "accent": "amber" }]
+      ]
+    },
+    "sec-start": {
+      "type": "section",
+      "variant": "split",
+      "level": 2,
+      "anchor": "quick-start",
+      "index": "03",
+      "eyebrow": "Build & Local Gate",
+      "title": "Build & Verify",
+      "lead": "Compile standalone static plugin binaries across macOS, Linux, and Windows and run the full local gate with zero external services.",
+      "accent": "amber"
+    },
+    "quickstart-term": {
+      "type": "code",
+      "variant": "terminal",
+      "title": "sh · build tided-reader-pdf & run full local gate",
+      "status": "EXIT 0 · 3-OS GREEN",
+      "status_accent": "teal",
+      "caption": "SESSION 1 — ZERO-DEP BUILD & GATE · EXPAND BELOW TO COPY",
+      "copy_fallback": true,
+      "entries": [
+        { "kind": "cmd", "text": "git clone https://github.com/tided-io/tided-plugins.git && cd tided-plugins" },
+        { "kind": "cmd", "text": "sh hack/ci.sh", "note": "3-OS build + -race + DCO" },
+        { "kind": "out", "marker": "✓", "accent": "teal", "text": "brand: clean · check: clean · darwin/linux/windows CGO_ENABLED=0 PASS" },
+        { "kind": "sep" },
+        { "kind": "cmd", "text": "(cd readers/pdf && CGO_ENABLED=0 go build -o ../../tided-reader-pdf .)" },
+        { "kind": "out", "marker": "✓", "accent": "cyan", "text": "place on PATH or set TIDED_READER_PDF=./tided-reader-pdf" }
+      ]
+    },
+    "contract-note": {
+      "type": "callout",
+      "variant": "monograph",
+      "kind": "note",
+      "title": "Apache-2.0 with DCO sign-off — build new readers in any language",
+      "lines": "Plugins communicate with TIDED strictly over versioned stdin/stdout JSON contracts in tided-spec. See CONTRIBUTING.md and docs/DESIGN.md to contribute new readers, drivers, or search adapters.",
+      "cta": "CONTRIBUTING ↗",
+      "url": "./CONTRIBUTING.md"
+    }
+  }
+}
