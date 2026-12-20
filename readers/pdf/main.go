@@ -36,6 +36,12 @@ const (
 	defaultMaxPages     = 200
 	maxStreamDecompSize = 8 << 20 // 8 MiB per stream zip-bomb ceiling
 	maxCMapRangeSpan    = 65536   // ceiling on a single bfrange expansion
+	maxTotalCMapBytes   = 4 << 20 // 4 MiB total decoded CMap budget per PDF
+	maxTotalCMapEntries = 65536   // max total CMap entries across all fonts per PDF
+	maxFonts            = 256     // max font /ToUnicode streams decoded per PDF
+	maxPageContentRefs  = 256     // max /Contents stream references per page
+	maxFilters          = 8       // max stacked /Filter entries per stream
+	maxObjStms          = 256     // max PDF 1.5+ /ObjStm streams expanded per PDF
 )
 
 type Request struct {
@@ -46,6 +52,7 @@ type Request struct {
 	ContentBase64 string         `json:"content_base64"`
 	MaxBytes      int            `json:"max_bytes,omitempty"`
 	MaxPages      int            `json:"max_pages,omitempty"`
+	MaxRows       int            `json:"max_rows,omitempty"`
 	Options       map[string]any `json:"options,omitempty"`
 }
 
@@ -169,7 +176,7 @@ type pdfObj struct {
 var (
 	objHeaderRE    = regexp.MustCompile(`(?m)(\d+)\s+(\d+)\s+obj\b`)
 	refRE          = regexp.MustCompile(`(\d+)\s+\d+\s+R\b`)
-	encryptRE      = regexp.MustCompile(`/Encrypt\b`)
+	encryptRefRE   = regexp.MustCompile(`/Encrypt\s*(?:\d+\s+\d+\s+R|<<)`)
 	typePageRE     = regexp.MustCompile(`/Type\s*/Page\b`)
 	typePagesRE    = regexp.MustCompile(`/Type\s*/Pages\b`)
 	contentsRE     = regexp.MustCompile(`/Contents\s*(?:(\d+)\s+\d+\s+R|\[([^\]]+)\])`)
@@ -187,6 +194,11 @@ var (
 	parentRefRE    = regexp.MustCompile(`/Parent\s+(\d+)\s+\d+\s+R\b`)
 	resourcesRefRE = regexp.MustCompile(`/Resources\s+(\d+)\s+\d+\s+R\b`)
 	intOnlyRE      = regexp.MustCompile(`^\s*(\d+)\s*$`)
+	trailerRE      = regexp.MustCompile(`(?s)\btrailer\s*<<(.*?)>>`)
+	typeXRefRE     = regexp.MustCompile(`/Type\s*/XRef\b`)
+	typeObjStmRE   = regexp.MustCompile(`/Type\s*/ObjStm\b`)
+	objStmNRE      = regexp.MustCompile(`/N\s+(\d+)\b`)
+	objStmFirstRE  = regexp.MustCompile(`/First\s+(\d+)\b`)
 )
 
 // fontCMap holds a parsed ISO 32000-1 /ToUnicode CMap for one PDF font object.
@@ -246,12 +258,12 @@ func ExtractPDF(data []byte, maxPages, maxBytes int, now time.Time) (Response, e
 	if hdrIdx < 0 || hdrIdx > 1024 {
 		return resp, errors.New("input is not a valid PDF document (missing %PDF- header)")
 	}
-	if encryptRE.Match(data) {
+
+	objs := parseObjects(data)
+	if isEncryptedPDF(data, objs) {
 		resp.Coverage["text"] = "unsupported"
 		return resp, errors.New("encrypted PDF is not supported")
 	}
-
-	objs := parseObjects(data)
 	if len(objs) == 0 {
 		return resp, errors.New("malformed PDF: no indirect objects found")
 	}
@@ -329,18 +341,35 @@ func ExtractPDF(data []byte, maxPages, maxBytes int, now time.Time) (Response, e
 	truncated := false
 	unsupportedStreams := 0
 
+	decodedCache := map[int][]byte{}
+	decodedErrCache := map[int]error{}
+
 	for i, pg := range pages {
 		if i >= maxPages {
 			truncated = true
 			break
 		}
 		var pageBuf strings.Builder
-		for _, rnum := range pg.refs {
+		refs := pg.refs
+		if len(refs) > maxPageContentRefs {
+			refs = refs[:maxPageContentRefs]
+			truncated = true
+		}
+		for _, rnum := range refs {
 			co, ok := objs[rnum]
 			if !ok || !co.hasStrm {
 				continue
 			}
-			decoded, err := decodeStream(co)
+			decoded, cached := decodedCache[rnum]
+			err := decodedErrCache[rnum]
+			if !cached && err == nil {
+				decoded, err = decodeStream(co)
+				if err != nil {
+					decodedErrCache[rnum] = err
+				} else {
+					decodedCache[rnum] = decoded
+				}
+			}
 			if err != nil {
 				unsupportedStreams++
 				continue
@@ -426,8 +455,9 @@ func parseObjects(data []byte) map[int]pdfObj {
 		body := data[bodyStart : bodyStart+endIdx]
 		o := pdfObj{num: num}
 
-		// Split dictionary and optional stream payload.
-		sIdx := bytes.Index(body, []byte("stream"))
+		// Split dictionary and optional stream payload safely past balanced << ... >> so
+		// literal strings like /Title (Downstream Report) never false-match "stream".
+		sIdx := findStreamKeyword(body)
 		if sIdx >= 0 {
 			o.dict = string(body[:sIdx])
 			stStart := sIdx + len("stream")
@@ -476,7 +506,146 @@ func parseObjects(data []byte) map[int]pdfObj {
 			objs[num] = o
 		}
 	}
+
+	// Third pass: expand PDF 1.5+ /ObjStm compressed object streams so modern PDFs from Chrome,
+	// Word, LibreOffice, LaTeX, and Acrobat resolve pages, fonts, and /Info metadata cleanly.
+	expandObjStms(objs)
 	return objs
+}
+
+// isEncryptedPDF reports whether any PDF trailer dictionary or object dictionary declares an
+// /Encrypt entry (indirect ref or inline dictionary), ignoring raw stream payloads so prose
+// mentioning "/Encrypt" never false-positives.
+func isEncryptedPDF(data []byte, objs map[int]pdfObj) bool {
+	for _, m := range trailerRE.FindAllSubmatch(data, -1) {
+		if len(m) == 2 && encryptRefRE.Match(m[1]) {
+			return true
+		}
+	}
+	for _, o := range objs {
+		if encryptRefRE.MatchString(o.dict) {
+			return true
+		}
+	}
+	return false
+}
+
+// findStreamKeyword locates the PDF `stream` keyword strictly after the object's top-level
+// dictionary closes (`>>`), ignoring `(...)` literal strings (e.g. `/Title (Downstream Report)`).
+func findStreamKeyword(body []byte) int {
+	n := len(body)
+	i := 0
+	for i < n && isSpace(body[i]) {
+		i++
+	}
+	if i+1 < n && body[i] == '<' && body[i+1] == '<' {
+		depth := 0
+		inParen := 0
+		for i < n {
+			b := body[i]
+			if inParen > 0 {
+				if b == '\\' {
+					i += 2
+					continue
+				}
+				if b == '(' {
+					inParen++
+				} else if b == ')' {
+					inParen--
+				}
+				i++
+				continue
+			}
+			if b == '(' {
+				inParen = 1
+				i++
+				continue
+			}
+			if b == '<' && i+1 < n && body[i+1] == '<' {
+				depth++
+				i += 2
+				continue
+			}
+			if b == '>' && i+1 < n && body[i+1] == '>' {
+				depth--
+				i += 2
+				if depth == 0 {
+					break
+				}
+				continue
+			}
+			i++
+		}
+	}
+	for i < n && isSpace(body[i]) {
+		i++
+	}
+	if i+len("stream") <= n && bytes.Equal(body[i:i+len("stream")], []byte("stream")) {
+		after := i + len("stream")
+		if after == n || body[after] == '\r' || body[after] == '\n' {
+			return i
+		}
+	}
+	return -1
+}
+
+// expandObjStms decodes PDF 1.5+ /Type /ObjStm compressed object streams into objs.
+func expandObjStms(objs map[int]pdfObj) {
+	expanded := 0
+	for _, o := range sortedObjs(objs) {
+		if expanded >= maxObjStms {
+			break
+		}
+		if !o.hasStrm || !typeObjStmRE.MatchString(o.dict) {
+			continue
+		}
+		nm := objStmNRE.FindStringSubmatch(o.dict)
+		fm := objStmFirstRE.FindStringSubmatch(o.dict)
+		if len(nm) != 2 || len(fm) != 2 {
+			continue
+		}
+		count, err1 := strconv.Atoi(nm[1])
+		first, err2 := strconv.Atoi(fm[1])
+		if err1 != nil || err2 != nil || count <= 0 || count > 4096 || first < 0 {
+			continue
+		}
+		decoded, err := decodeStream(o)
+		if err != nil || first > len(decoded) {
+			continue
+		}
+		expanded++
+		hdrFields := strings.Fields(string(decoded[:first]))
+		if len(hdrFields) < count*2 {
+			count = len(hdrFields) / 2
+		}
+		type pair struct {
+			num int
+			off int
+		}
+		pairs := make([]pair, 0, count)
+		for idx := 0; idx < count; idx++ {
+			onum, e1 := strconv.Atoi(hdrFields[idx*2])
+			ooff, e2 := strconv.Atoi(hdrFields[idx*2+1])
+			if e1 != nil || e2 != nil || ooff < 0 || first+ooff > len(decoded) {
+				continue
+			}
+			pairs = append(pairs, pair{num: onum, off: ooff})
+		}
+		for idx, p := range pairs {
+			start := first + p.off
+			end := len(decoded)
+			if idx+1 < len(pairs) && first+pairs[idx+1].off > start && first+pairs[idx+1].off <= len(decoded) {
+				end = first + pairs[idx+1].off
+			}
+			if _, exists := objs[p.num]; exists {
+				continue
+			}
+			objs[p.num] = pdfObj{
+				num:  p.num,
+				dict: string(decoded[start:end]),
+			}
+		}
+	}
 }
 
 // parseDirectLength extracts `/Length <int>` (ignoring `/Length <int> <gen> R` indirect refs).
@@ -571,6 +740,9 @@ func parseFilters(dict string) []string {
 
 func decodeStream(o pdfObj) ([]byte, error) {
 	filters := parseFilters(o.dict)
+	if len(filters) > maxFilters {
+		return nil, fmt.Errorf("stream exceeds max filter chain depth (%d)", maxFilters)
+	}
 	cur := o.stream
 	for _, f := range filters {
 		var err error
@@ -650,7 +822,13 @@ func decodeASCIIHex(in []byte) ([]byte, error) {
 func buildFontCMaps(objs map[int]pdfObj) (map[int]*fontCMap, map[string]*fontCMap) {
 	byObj := map[int]*fontCMap{}
 	byName := map[string]*fontCMap{}
+	totalBytes := 0
+	totalEntries := 0
+	fontsDecoded := 0
 	for _, o := range sortedObjs(objs) {
+		if fontsDecoded >= maxFonts || totalBytes >= maxTotalCMapBytes || totalEntries >= maxTotalCMapEntries {
+			break
+		}
 		m := toUnicodeRE.FindStringSubmatch(o.dict)
 		if len(m) != 2 {
 			continue
@@ -667,7 +845,13 @@ func buildFontCMaps(objs map[int]pdfObj) (map[int]*fontCMap, map[string]*fontCMa
 		if err != nil {
 			continue
 		}
-		cm := parseToUnicodeCMap(raw)
+		totalBytes += len(raw)
+		if totalBytes > maxTotalCMapBytes {
+			break
+		}
+		fontsDecoded++
+		cm, added := parseToUnicodeCMapBounded(raw, maxTotalCMapEntries-totalEntries)
+		totalEntries += added
 		if cm == nil {
 			continue
 		}
@@ -733,23 +917,36 @@ func resolvePageFonts(page pdfObj, objs map[int]pdfObj, byObj map[int]*fontCMap,
 
 // parseToUnicodeCMap parses beginbfchar and beginbfrange mappings from a decoded CMap stream.
 func parseToUnicodeCMap(raw []byte) *fontCMap {
+	cm, _ := parseToUnicodeCMapBounded(raw, maxTotalCMapEntries)
+	return cm
+}
+
+func parseToUnicodeCMapBounded(raw []byte, entryBudget int) (*fontCMap, int) {
+	if entryBudget <= 0 {
+		return nil, 0
+	}
 	toks := tokenizeContentStream(raw)
 	cm := &fontCMap{byWidth: map[int]map[uint32]string{}}
-	add := func(width int, code uint32, dst string) {
-		if width < 1 || width > 4 {
-			return
+	added := 0
+	add := func(width int, code uint32, dst string) bool {
+		if width < 1 || width > 4 || added >= entryBudget {
+			return false
 		}
 		if cm.byWidth[width] == nil {
 			cm.byWidth[width] = map[uint32]string{}
 		}
+		if _, exists := cm.byWidth[width][code]; !exists {
+			added++
+		}
 		cm.byWidth[width][code] = dst
+		return added < entryBudget
 	}
 
-	for i := 0; i < len(toks); i++ {
+	for i := 0; i < len(toks) && added < entryBudget; i++ {
 		switch toks[i] {
 		case "beginbfchar":
 			i++
-			for i+1 < len(toks) && toks[i] != "endbfchar" {
+			for i+1 < len(toks) && toks[i] != "endbfchar" && added < entryBudget {
 				srcRaw, ok1 := decodeHexToken(toks[i])
 				dstRaw, ok2 := decodeHexToken(toks[i+1])
 				if ok1 && ok2 && len(srcRaw) >= 1 && len(srcRaw) <= 4 {
@@ -759,7 +956,7 @@ func parseToUnicodeCMap(raw []byte) *fontCMap {
 			}
 		case "beginbfrange":
 			i++
-			for i+2 < len(toks) && toks[i] != "endbfrange" {
+			for i+2 < len(toks) && toks[i] != "endbfrange" && added < entryBudget {
 				loRaw, ok1 := decodeHexToken(toks[i])
 				hiRaw, ok2 := decodeHexToken(toks[i+1])
 				if !ok1 || !ok2 || len(loRaw) == 0 || len(loRaw) != len(hiRaw) || len(loRaw) > 4 {
@@ -772,7 +969,7 @@ func parseToUnicodeCMap(raw []byte) *fontCMap {
 				if toks[i+2] == "[" {
 					j := i + 3
 					code := lo
-					for j < len(toks) && toks[j] != "]" {
+					for j < len(toks) && toks[j] != "]" && added < entryBudget {
 						if dstRaw, ok := decodeHexToken(toks[j]); ok && code <= hi {
 							add(w, code, decodeUTF16BE(dstRaw))
 						}
@@ -787,7 +984,7 @@ func parseToUnicodeCMap(raw []byte) *fontCMap {
 				} else {
 					if dstRaw, ok := decodeHexToken(toks[i+2]); ok && hi >= lo && hi-lo < maxCMapRangeSpan {
 						curDst := append([]byte(nil), dstRaw...)
-						for code := lo; ; code++ {
+						for code := lo; added < entryBudget; code++ {
 							add(w, code, decodeUTF16BE(curDst))
 							if code == hi {
 								break
@@ -802,13 +999,13 @@ func parseToUnicodeCMap(raw []byte) *fontCMap {
 	}
 
 	if len(cm.byWidth) == 0 {
-		return nil
+		return nil, added
 	}
 	for w := range cm.byWidth {
 		cm.widths = append(cm.widths, w)
 	}
 	sort.Sort(sort.Reverse(sort.IntSlice(cm.widths)))
-	return cm
+	return cm, added
 }
 
 func decodeHexToken(tok string) ([]byte, bool) {
@@ -1188,10 +1385,11 @@ func parsePDFDate(s string, now time.Time) (string, bool) {
 			loc = time.FixedZone("", sign*(tzh*3600+tzm*60))
 		}
 	}
-	t := time.Date(year, time.Month(month), day, hour, min, sec, 0, loc).UTC()
-	if t.Year() != year || int(t.Month()) != month || t.Day() != day {
+	localT := time.Date(year, time.Month(month), day, hour, min, sec, 0, loc)
+	if localT.Year() != year || int(localT.Month()) != month || localT.Day() != day {
 		return "", false
 	}
+	t := localT.UTC()
 	if !now.IsZero() && t.After(now.Add(5*time.Minute)) {
 		return "", false
 	}

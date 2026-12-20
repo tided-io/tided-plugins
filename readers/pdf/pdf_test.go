@@ -269,3 +269,69 @@ endcmap`
 		t.Fatalf("expected complete coverage, got %+v (meta=%+v)", resp.Coverage, resp.Metadata)
 	}
 }
+
+func TestHardeningObjStmDateTZEncryptTitleStreamAndCMapCap(t *testing.T) {
+	now := time.Date(2026, 12, 22, 0, 0, 0, 0, time.UTC)
+
+	// 1. Non-UTC /ModDate rolling to next UTC day must parse cleanly.
+	got, ok := parsePDFDate("D:20261220220000-07'00'", now)
+	if !ok || got != "2026-12-21T05:00:00Z" {
+		t.Fatalf("parsePDFDate non-UTC rollover = (%q, %v), want (2026-12-21T05:00:00Z, true)", got, ok)
+	}
+
+	// 2. PDF 1.5+ /ObjStm containing /Page + /Info with /Title (Downstream Report) and body mentioning /Encrypt.
+	obj4 := "<< /Type /Page /Parent 3 0 R /Contents 6 0 R >> "
+	obj5 := "<< /Title (Downstream Report) /ModDate (D:20261220220000-07'00') >>"
+	hdr := fmt.Sprintf("4 0 5 %d ", len(obj4))
+	objStmPlain := hdr + obj4 + obj5
+	var zObjStm bytes.Buffer
+	zw := zlib.NewWriter(&zObjStm)
+	_, _ = zw.Write([]byte(objStmPlain))
+	_ = zw.Close()
+
+	contentPlain := "BT /F1 12 Tf (Mentioning /Encrypt in prose is not encrypted) Tj ET"
+	var zContent bytes.Buffer
+	zw2 := zlib.NewWriter(&zContent)
+	_, _ = zw2.Write([]byte(contentPlain))
+	_ = zw2.Close()
+
+	var pdf bytes.Buffer
+	pdf.WriteString("%PDF-1.5\n")
+	pdf.WriteString("2 0 obj\n<< /Type /Catalog /Pages 3 0 R >>\nendobj\n")
+	pdf.WriteString("3 0 obj\n<< /Type /Pages /Kids [ 4 0 R ] /Count 1 >>\nendobj\n")
+	pdf.WriteString(fmt.Sprintf("6 0 obj\n<< /Filter /FlateDecode /Length %d >>\nstream\n%sendstream\nendobj\n", zContent.Len(), zContent.String()))
+	pdf.WriteString(fmt.Sprintf("7 0 obj\n<< /Type /ObjStm /N 2 /First %d /Filter /FlateDecode /Length %d >>\nstream\n%sendstream\nendobj\n", len(hdr), zObjStm.Len(), zObjStm.String()))
+	pdf.WriteString("trailer\n<< /Root 2 0 R /Info 5 0 R >>\n%%EOF\n")
+
+	resp, err := ExtractPDF(pdf.Bytes(), 10, 65536, now)
+	if err != nil {
+		t.Fatalf("ExtractPDF on ObjStm + /Title (Downstream) + prose /Encrypt failed: %v", err)
+	}
+	if !strings.Contains(resp.Text, "Mentioning /Encrypt in prose is not encrypted") {
+		t.Fatalf("ObjStm page text missing: %q", resp.Text)
+	}
+	if resp.Metadata["title"] != "Downstream Report" {
+		t.Fatalf("title = %v, want Downstream Report", resp.Metadata["title"])
+	}
+	if resp.SourceAsOf != "2026-12-21T05:00:00Z" {
+		t.Fatalf("source_as_of = %q, want 2026-12-21T05:00:00Z", resp.SourceAsOf)
+	}
+
+	// 3. Trailer /Encrypt MUST still fail closed.
+	encPDF := "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R /Encrypt 9 0 R >>\n%%EOF\n"
+	if _, err := ExtractPDF([]byte(encPDF), 10, 65536, now); err == nil {
+		t.Fatalf("expected trailer /Encrypt PDF to fail closed")
+	}
+
+	// 4. Adversarial CMap bfrange bomb must respect entryBudget.
+	var bomb strings.Builder
+	bomb.WriteString("begincmap\n100 beginbfrange\n")
+	for i := 0; i < 20; i++ {
+		fmt.Fprintf(&bomb, "<%04X> <%04X> <0041>\n", i*4096, i*4096+4095)
+	}
+	bomb.WriteString("endbfrange\nendcmap\n")
+	_, added := parseToUnicodeCMapBounded([]byte(bomb.String()), 500)
+	if added > 500 {
+		t.Fatalf("CMap budget exceeded: added=%d > 500", added)
+	}
+}
