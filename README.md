@@ -6,7 +6,7 @@
 <p align="center">
   <a href="#architecture"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/nav-architecture.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/nav-architecture-light.svg"/><img src="./brand/readme/nav-architecture.svg" alt="Architecture"/></picture></a>&nbsp;
   <a href="./readers/pdf/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/nav-pdf-reader.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/nav-pdf-reader-light.svg"/><img src="./brand/readme/nav-pdf-reader.svg" alt="PDF Reader"/></picture></a>&nbsp;
-  <a href="#contracts"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/nav-contracts.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/nav-contracts-light.svg"/><img src="./brand/readme/nav-contracts.svg" alt="Contracts"/></picture></a>&nbsp;
+  <a href="./drivers/cdp/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/nav-drivers.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/nav-drivers-light.svg"/><img src="./brand/readme/nav-drivers.svg" alt="Drivers"/></picture></a>&nbsp;
   <a href="#quick-start"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/nav-quick-start.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/nav-quick-start-light.svg"/><img src="./brand/readme/nav-quick-start.svg" alt="Quick Start"/></picture></a>&nbsp;
   <a href="https://github.com/tided-io/tided"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/nav-tided-io-tided.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/nav-tided-io-tided-light.svg"/><img src="./brand/readme/nav-tided-io-tided.svg" alt="tided-io/tided"/></picture></a>&nbsp;
   <a href="https://github.com/tided-io/tided-spec"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/nav-tided-spec.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/nav-tided-spec-light.svg"/><img src="./brand/readme/nav-tided-spec.svg" alt="tided-spec"/></picture></a>
@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="./readers/pdf/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/card-pdf.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/card-pdf-light.svg"/><img src="./brand/readme/card-pdf.svg" width="48.8%" alt="readers/pdf (tided-reader-pdf)"/></picture></a>&nbsp;
-  <a href="./docs/DESIGN.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/card-drivers.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/card-drivers-light.svg"/><img src="./brand/readme/card-drivers.svg" width="48.8%" alt="tided-driver-&lt;slug&gt;"/></picture></a>
+  <a href="./drivers/cdp/README.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/card-drivers.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/card-drivers-light.svg"/><img src="./brand/readme/card-drivers.svg" width="48.8%" alt="drivers/cdp &amp; drivers/playwright"/></picture></a>
   <br/>
   <a href="./docs/DESIGN.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/card-search.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/card-search-light.svg"/><img src="./brand/readme/card-search.svg" width="48.8%" alt="tided-search-&lt;slug&gt;"/></picture></a>&nbsp;
   <a href="https://github.com/tided-io/tided-spec"><picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/card-spec.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/card-spec-light.svg"/><img src="./brand/readme/card-spec.svg" width="48.8%" alt="tided-io/tided-spec"/></picture></a>
@@ -64,7 +64,8 @@
 | Directory | Contract | Role | Status |
 | :--- | :--- | :--- | ---: |
 | `readers/pdf/` | `tided.reader/v1` | Pure-Go PDF text & /ModDate extractor | active |
-| `drivers/` | `fetch-worker JSON` | External browser & acquisition drivers | seam ready |
+| `drivers/cdp/` | `fetch-worker JSON` | Pure-Go CDP browser, timers & PNG snapshots | active |
+| `drivers/playwright/` | `fetch-worker JSON` | Isolated Playwright driver & PNG snapshots | active |
 | `search/` | `tided.search/v1` | Community BYOK seed-URL search adapters | seam ready |
 
 <sub>TABLE 1 — PLUGIN DIRECTORIES AND WIRE CONTRACTS</sub>
@@ -81,7 +82,7 @@
 
 <!-- markframe:block:quickstart-term:start -->
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/code-quickstart-term.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/code-quickstart-term-light.svg"/><img src="./brand/readme/code-quickstart-term.svg" width="100%" alt="SESSION 1 — ZERO-DEP BUILD &amp; GATE · EXPAND BELOW TO COPY"/></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./brand/readme/code-quickstart-term.svg"/><source media="(prefers-color-scheme: light)" srcset="./brand/readme/code-quickstart-term-light.svg"/><img src="./brand/readme/code-quickstart-term.svg" width="100%" alt="SESSION 1 — ZERO-DEP BUILD, PNG SNAPSHOT &amp; GATE · EXPAND BELOW TO COPY"/></picture>
 </p>
 
 <details>
@@ -91,6 +92,9 @@
 git clone https://github.com/tided-io/tided-plugins.git && cd tided-plugins
 sh hack/ci.sh
 (cd readers/pdf && CGO_ENABLED=0 go build -o ../../tided-reader-pdf .)
+(cd drivers/cdp && CGO_ENABLED=0 go build -o ../../tided-driver-cdp .)
+TIDED_DRIVER_CDP="$PWD/tided-driver-cdp" tided fetch https://example.com \
+  -driver cdp -render-wait 2500ms -full-page -screenshot-out page.png
 ```
 
 </details>

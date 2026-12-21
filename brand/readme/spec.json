@@ -40,7 +40,7 @@
   "nav": [
     { "label": "Architecture", "url": "#architecture", "accent": "cyan" },
     { "label": "PDF Reader", "url": "./readers/pdf/README.md", "accent": "teal" },
-    { "label": "Contracts", "url": "#contracts", "accent": "blue" },
+    { "label": "Drivers", "url": "./drivers/cdp/README.md", "accent": "blue" },
     { "label": "Quick Start", "url": "#quick-start", "accent": "amber" },
     { "label": "tided-io/tided", "url": "https://github.com/tided-io/tided", "accent": "violet" },
     { "label": "tided-spec", "url": "https://github.com/tided-io/tided-spec", "accent": "coral" }
@@ -72,12 +72,12 @@
         ]
       },
       {
-        "label": "03  DRIVER SEAM",
+        "label": "03  CDP + PLAYWRIGHT",
         "accent": "blue",
         "lines": [
-          "Drop-in Rust, Zig, or",
-          "Playwright browsers via",
-          "tided-driver-<slug>."
+          "Pure-Go CDP & Playwright",
+          "drivers with render timers",
+          "and full-page PNGs."
         ]
       },
       {
@@ -106,15 +106,15 @@
     },
     {
       "slug": "drivers",
-      "eyebrow": "EXTERNAL FETCH SEAM",
-      "title": "tided-driver-<slug>",
-      "url": "./docs/DESIGN.md",
+      "eyebrow": "ACTIVE · CDP & PLAYWRIGHT",
+      "title": "drivers/cdp & drivers/playwright",
+      "url": "./drivers/cdp/README.md",
       "accent": "cyan",
       "lines": [
-        "Reference external browser and acquisition drivers",
-        "honoring robots.txt, render_wait, and isolation."
+        "Pure-Go CDP & Node Playwright drivers: real HTTP",
+        "status, render_wait timers, full-page PNGs."
       ],
-      "footer": "CONTRACT  ·  tided fetch-worker JSON"
+      "footer": "CONTRACT  ·  tided fetch-worker JSON (CGO_ENABLED=0)"
     },
     {
       "slug": "search",
@@ -177,7 +177,7 @@
           "label": "ISOLATED PLUGINS",
           "sub": "tided-io/tided-plugins",
           "accent": "teal",
-          "items": ["tided-reader-pdf", "tided-driver-<slug>", "tided-search-<slug>"],
+          "items": ["reader-pdf", "driver-cdp", "playwright", "search-*"],
           "tag": "CGO_ENABLED=0"
         }
       ]
@@ -221,7 +221,8 @@
       ],
       "rows": [
         ["readers/pdf/", "tided.reader/v1", "Pure-Go PDF text & /ModDate extractor", { "text": "active", "accent": "teal" }],
-        ["drivers/", "fetch-worker JSON", "External browser & acquisition drivers", { "text": "seam ready", "accent": "blue" }],
+        ["drivers/cdp/", "fetch-worker JSON", "Pure-Go CDP browser, timers & PNG snapshots", { "text": "active", "accent": "teal" }],
+        ["drivers/playwright/", "fetch-worker JSON", "Isolated Playwright driver & PNG snapshots", { "text": "active", "accent": "teal" }],
         ["search/", "tided.search/v1", "Community BYOK seed-URL search adapters", { "text": "seam ready", "accent": "amber" }]
       ]
     },
@@ -239,18 +240,21 @@
     "quickstart-term": {
       "type": "code",
       "variant": "terminal",
-      "title": "sh · build tided-reader-pdf & run full local gate",
+      "title": "sh · build PDF reader & CDP driver, capture PNG snapshot, run gate",
       "status": "EXIT 0 · 3-OS GREEN",
       "status_accent": "teal",
-      "caption": "SESSION 1 — ZERO-DEP BUILD & GATE · EXPAND BELOW TO COPY",
+      "caption": "SESSION 1 — ZERO-DEP BUILD, PNG SNAPSHOT & GATE · EXPAND BELOW TO COPY",
       "copy_fallback": true,
       "entries": [
         { "kind": "cmd", "text": "git clone https://github.com/tided-io/tided-plugins.git && cd tided-plugins" },
-        { "kind": "cmd", "text": "sh hack/ci.sh", "note": "3-OS build + -race + DCO" },
-        { "kind": "out", "marker": "✓", "accent": "teal", "text": "brand: clean · check: clean · darwin/linux/windows CGO_ENABLED=0 PASS" },
+        { "kind": "cmd", "text": "sh hack/ci.sh", "note": "3-OS build + -race + Node" },
+        { "kind": "out", "marker": "✓", "accent": "teal", "text": "tided-reader-pdf & tided-driver-cdp (3-OS CGO_ENABLED=0) + playwright PASS" },
         { "kind": "sep" },
         { "kind": "cmd", "text": "(cd readers/pdf && CGO_ENABLED=0 go build -o ../../tided-reader-pdf .)" },
-        { "kind": "out", "marker": "✓", "accent": "cyan", "text": "place on PATH or set TIDED_READER_PDF=./tided-reader-pdf" }
+        { "kind": "cmd", "text": "(cd drivers/cdp && CGO_ENABLED=0 go build -o ../../tided-driver-cdp .)" },
+        { "kind": "cmd", "text": "TIDED_DRIVER_CDP=\"$PWD/tided-driver-cdp\" tided fetch https://example.com \\" },
+        { "kind": "cmd", "text": "  -driver cdp -render-wait 2500ms -full-page -screenshot-out page.png" },
+        { "kind": "out", "marker": "✓", "accent": "cyan", "text": "saved screenshot.png (full-page PNG) · Playwright: cd drivers/playwright && npm i" }
       ]
     },
     "contract-note": {

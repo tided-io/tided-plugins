@@ -49,12 +49,14 @@
     <line x1="160" y1="202" x2="160" y2="236" stroke="#36253c" stroke-width="1"/>
     <rect x="709.5" y="208.5" width="96" height="21" rx="10.5" fill="#1f1623" stroke="#36253c"/>
     <text x="757.5" y="222.5" text-anchor="middle" fill="#7fcf8e" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" font-weight="600">CGO_ENABLED=0</text>
-    <rect x="174.5" y="203.5" width="166.0" height="31" rx="5" fill="#1f1623" stroke="#4f2c56"/>
-    <text x="257.5" y="223" text-anchor="middle" fill="#efe9f2" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">tided-reader-pdf</text>
-    <rect x="351.5" y="203.5" width="166.0" height="31" rx="5" fill="#1f1623" stroke="#4f2c56"/>
-    <text x="434.5" y="223" text-anchor="middle" fill="#efe9f2" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">tided-driver-&lt;slug&gt;</text>
-    <rect x="528.5" y="203.5" width="166.0" height="31" rx="5" fill="#1f1623" stroke="#4f2c56"/>
-    <text x="611.5" y="223" text-anchor="middle" fill="#efe9f2" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">tided-search-&lt;slug&gt;</text>
+    <rect x="174.5" y="203.5" width="121.8" height="31" rx="5" fill="#1f1623" stroke="#4f2c56"/>
+    <text x="235.4" y="223" text-anchor="middle" fill="#efe9f2" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">reader-pdf</text>
+    <rect x="307.2" y="203.5" width="121.8" height="31" rx="5" fill="#1f1623" stroke="#4f2c56"/>
+    <text x="368.1" y="223" text-anchor="middle" fill="#efe9f2" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">driver-cdp</text>
+    <rect x="440.0" y="203.5" width="121.8" height="31" rx="5" fill="#1f1623" stroke="#4f2c56"/>
+    <text x="500.9" y="223" text-anchor="middle" fill="#efe9f2" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">playwright</text>
+    <rect x="572.8" y="203.5" width="121.8" height="31" rx="5" fill="#1f1623" stroke="#4f2c56"/>
+    <text x="633.6" y="223" text-anchor="middle" fill="#efe9f2" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">search-*</text>
     <line x1="0" y1="256.5" x2="820" y2="256.5" stroke="#36253c" stroke-width="1"/>
     <text x="14" y="278" fill="#a79fae" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10" letter-spacing="0.4">STRICT SUBPROCESS ISOLATION · VERIFIED VIA TIDED-SPEC</text>
   </g>
