@@ -18,7 +18,7 @@ echo "==> [ci] 3. Go plugin format, vet, 3-OS CGO_ENABLED=0 build, and -race tes
 TMP_BUILD="$(mktemp -d)"
 trap 'rm -rf "$TMP_BUILD"' EXIT
 
-for mod in readers/pdf:tided-reader-pdf drivers/cdp:tided-driver-cdp; do
+for mod in readers/pdf:tided-reader-pdf readers/xlsx:tided-reader-xlsx readers/docx:tided-reader-docx drivers/cdp:tided-driver-cdp; do
   dir="${mod%:*}"
   bin="${mod#*:}"
   (

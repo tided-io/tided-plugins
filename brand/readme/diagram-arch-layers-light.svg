@@ -50,7 +50,7 @@
     <rect x="709.5" y="208.5" width="96" height="21" rx="10.5" fill="#f6f5f8" stroke="#e3e4e8"/>
     <text x="757.5" y="222.5" text-anchor="middle" fill="#2a6334" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="9.5" font-weight="600">CGO_ENABLED=0</text>
     <rect x="174.5" y="203.5" width="121.8" height="31" rx="5" fill="#f6f5f8" stroke="#c4c6cc"/>
-    <text x="235.4" y="223" text-anchor="middle" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">reader-pdf</text>
+    <text x="235.4" y="223" text-anchor="middle" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">pdf·xlsx·docx</text>
     <rect x="307.2" y="203.5" width="121.8" height="31" rx="5" fill="#f6f5f8" stroke="#c4c6cc"/>
     <text x="368.1" y="223" text-anchor="middle" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="500">driver-cdp</text>
     <rect x="440.0" y="203.5" width="121.8" height="31" rx="5" fill="#f6f5f8" stroke="#c4c6cc"/>

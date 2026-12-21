@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="860" height="268" viewBox="0 0 860 268" fill="none">
-  <rect x="0.5" y="0.5" width="859" height="267" rx="10" fill="#ffffff" stroke="#e3e4e8" stroke-opacity="0.55"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="352" viewBox="0 0 860 352" fill="none">
+  <rect x="0.5" y="0.5" width="859" height="351" rx="10" fill="#ffffff" stroke="#e3e4e8" stroke-opacity="0.55"/>
   <g transform="translate(20, 16)">
     <line x1="0" y1="0.75" x2="820" y2="0.75" stroke="#1b1523" stroke-opacity="0.72" stroke-width="1.5"/>
     <rect x="0" y="0" width="32" height="2" fill="#b33505"/>
@@ -14,24 +14,36 @@
     <circle cx="767.2" cy="58.5" r="3" fill="#2a6334"/>
     <text x="820.0" y="62" text-anchor="end" fill="#2a6334" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">active</text>
     <line x1="0" y1="78.5" x2="820" y2="78.5" stroke="#e3e4e8" stroke-opacity="0.55" stroke-width="1"/>
-    <text x="0.0" y="104" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">drivers/cdp/</text>
-    <text x="195.0" y="104" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">fetch-worker JSON</text>
-    <text x="374.0" y="104" text-anchor="start" fill="#1b1523" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Pure-Go CDP browser, timers &amp; PNG snapshots</text>
+    <text x="0.0" y="104" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">readers/xlsx/</text>
+    <text x="195.0" y="104" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">tided.reader/v1</text>
+    <text x="374.0" y="104" text-anchor="start" fill="#1b1523" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Pure-Go OOXML spreadsheet extractor</text>
     <circle cx="767.2" cy="100.5" r="3" fill="#2a6334"/>
     <text x="820.0" y="104" text-anchor="end" fill="#2a6334" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">active</text>
     <line x1="0" y1="120.5" x2="820" y2="120.5" stroke="#e3e4e8" stroke-opacity="0.55" stroke-width="1"/>
-    <text x="0.0" y="146" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">drivers/playwright/</text>
-    <text x="195.0" y="146" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">fetch-worker JSON</text>
-    <text x="374.0" y="146" text-anchor="start" fill="#1b1523" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Isolated Playwright driver &amp; PNG snapshots</text>
+    <text x="0.0" y="146" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">readers/docx/</text>
+    <text x="195.0" y="146" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">tided.reader/v1</text>
+    <text x="374.0" y="146" text-anchor="start" fill="#1b1523" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Pure-Go OOXML Word document extractor</text>
     <circle cx="767.2" cy="142.5" r="3" fill="#2a6334"/>
     <text x="820.0" y="146" text-anchor="end" fill="#2a6334" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">active</text>
     <line x1="0" y1="162.5" x2="820" y2="162.5" stroke="#e3e4e8" stroke-opacity="0.55" stroke-width="1"/>
-    <text x="0.0" y="188" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">search/</text>
-    <text x="195.0" y="188" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">tided.search/v1</text>
-    <text x="374.0" y="188" text-anchor="start" fill="#1b1523" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Community BYOK seed-URL search adapters</text>
-    <circle cx="738.7" cy="184.5" r="3" fill="#825400"/>
-    <text x="820.0" y="188" text-anchor="end" fill="#825400" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">seam ready</text>
-    <line x1="0" y1="204.75" x2="820" y2="204.75" stroke="#1b1523" stroke-opacity="0.72" stroke-width="1.5"/>
-    <text x="0" y="226" fill="#635e6b" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10" letter-spacing="0.4">TABLE 1 — PLUGIN DIRECTORIES AND WIRE CONTRACTS</text>
+    <text x="0.0" y="188" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">drivers/cdp/</text>
+    <text x="195.0" y="188" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">fetch-worker JSON</text>
+    <text x="374.0" y="188" text-anchor="start" fill="#1b1523" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Pure-Go CDP browser, timers &amp; PNG snapshots</text>
+    <circle cx="767.2" cy="184.5" r="3" fill="#2a6334"/>
+    <text x="820.0" y="188" text-anchor="end" fill="#2a6334" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">active</text>
+    <line x1="0" y1="204.5" x2="820" y2="204.5" stroke="#e3e4e8" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="0.0" y="230" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">drivers/playwright/</text>
+    <text x="195.0" y="230" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">fetch-worker JSON</text>
+    <text x="374.0" y="230" text-anchor="start" fill="#1b1523" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Isolated Playwright driver &amp; PNG snapshots</text>
+    <circle cx="767.2" cy="226.5" r="3" fill="#2a6334"/>
+    <text x="820.0" y="230" text-anchor="end" fill="#2a6334" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">active</text>
+    <line x1="0" y1="246.5" x2="820" y2="246.5" stroke="#e3e4e8" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="0.0" y="272" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">search/</text>
+    <text x="195.0" y="272" text-anchor="start" fill="#1b1523" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="400">tided.search/v1</text>
+    <text x="374.0" y="272" text-anchor="start" fill="#1b1523" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400">Community BYOK seed-URL search adapters</text>
+    <circle cx="738.7" cy="268.5" r="3" fill="#825400"/>
+    <text x="820.0" y="272" text-anchor="end" fill="#825400" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">seam ready</text>
+    <line x1="0" y1="288.75" x2="820" y2="288.75" stroke="#1b1523" stroke-opacity="0.72" stroke-width="1.5"/>
+    <text x="0" y="310" fill="#635e6b" font-family="'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace" font-size="10" letter-spacing="0.4">TABLE 1 — PLUGIN DIRECTORIES AND WIRE CONTRACTS</text>
   </g>
 </svg>

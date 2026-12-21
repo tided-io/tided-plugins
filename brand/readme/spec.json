@@ -31,8 +31,8 @@
       "title": "CORE · WIRE · PLUGIN",
       "left": { "title": "TIDED", "sub": "fetch-worker" },
       "center": { "title": "SPEC", "sub1": "stdin / stdout", "sub2": "stripped env" },
-      "right": { "title": "PLUGIN", "sub": "pdf · driver" },
-      "status": "crash-isolated  ·  8 MiB zip-bomb cap",
+      "right": { "title": "PLUGIN", "sub": "read · drv" },
+      "status": "isolated  ·  pdf · xlsx · docx · cdp",
       "status_accent": "teal",
       "status_pulse": true
     }
@@ -177,7 +177,7 @@
           "label": "ISOLATED PLUGINS",
           "sub": "tided-io/tided-plugins",
           "accent": "teal",
-          "items": ["reader-pdf", "driver-cdp", "playwright", "search-*"],
+          "items": ["pdf·xlsx·docx", "driver-cdp", "playwright", "search-*"],
           "tag": "CGO_ENABLED=0"
         }
       ]
@@ -221,6 +221,8 @@
       ],
       "rows": [
         ["readers/pdf/", "tided.reader/v1", "Pure-Go PDF text & /ModDate extractor", { "text": "active", "accent": "teal" }],
+        ["readers/xlsx/", "tided.reader/v1", "Pure-Go OOXML spreadsheet extractor", { "text": "active", "accent": "teal" }],
+        ["readers/docx/", "tided.reader/v1", "Pure-Go OOXML Word document extractor", { "text": "active", "accent": "teal" }],
         ["drivers/cdp/", "fetch-worker JSON", "Pure-Go CDP browser, timers & PNG snapshots", { "text": "active", "accent": "teal" }],
         ["drivers/playwright/", "fetch-worker JSON", "Isolated Playwright driver & PNG snapshots", { "text": "active", "accent": "teal" }],
         ["search/", "tided.search/v1", "Community BYOK seed-URL search adapters", { "text": "seam ready", "accent": "amber" }]
@@ -248,7 +250,7 @@
       "entries": [
         { "kind": "cmd", "text": "git clone https://github.com/tided-io/tided-plugins.git && cd tided-plugins" },
         { "kind": "cmd", "text": "sh hack/ci.sh", "note": "3-OS build + -race + Node" },
-        { "kind": "out", "marker": "✓", "accent": "teal", "text": "tided-reader-pdf & tided-driver-cdp (3-OS CGO_ENABLED=0) + playwright PASS" },
+        { "kind": "out", "marker": "✓", "accent": "teal", "text": "pdf, xlsx, docx & cdp (3-OS CGO_ENABLED=0) + playwright PASS" },
         { "kind": "sep" },
         { "kind": "cmd", "text": "(cd readers/pdf && CGO_ENABLED=0 go build -o ../../tided-reader-pdf .)" },
         { "kind": "cmd", "text": "(cd drivers/cdp && CGO_ENABLED=0 go build -o ../../tided-driver-cdp .)" },
