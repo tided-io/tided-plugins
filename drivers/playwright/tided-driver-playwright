@@ -1,0 +1,24 @@
+#!/usr/bin/env node
+import { handleRequest } from "./lib.mjs";
+
+async function readStdin(limitBytes) {
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of process.stdin) {
+    total += chunk.length;
+    if (total > limitBytes) {
+      throw new Error("stdin WorkerRequest exceeded ceiling");
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+try {
+  const raw = await readStdin(4 << 20);
+  const req = JSON.parse(raw);
+  const resp = await handleRequest(req);
+  process.stdout.write(JSON.stringify(resp) + "\n");
+} catch (err) {
+  process.stdout.write(JSON.stringify({ error: String(err.message || err) }) + "\n");
+}
