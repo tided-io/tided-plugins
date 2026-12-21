@@ -18,25 +18,36 @@ echo "==> [ci] 3. Go plugin format, vet, 3-OS CGO_ENABLED=0 build, and -race tes
 TMP_BUILD="$(mktemp -d)"
 trap 'rm -rf "$TMP_BUILD"' EXIT
 
-(
-  cd "$ROOT/readers/pdf"
-  UNFMT="$(gofmt -l .)"
-  if [ -n "$UNFMT" ]; then
-    echo "FAIL: unformatted Go files in readers/pdf:" >&2
-    echo "$UNFMT" >&2
-    exit 1
-  fi
-  go vet ./...
-  for pair in darwin:arm64 linux:amd64 windows:amd64; do
-    os_name="${pair%:*}"
-    arch_name="${pair#*:}"
-    GOOS="$os_name" GOARCH="$arch_name" CGO_ENABLED=0 go build -o "$TMP_BUILD/tided-reader-pdf-$os_name-$arch_name" .
-    echo "  built tided-reader-pdf ($os_name/$arch_name, CGO_ENABLED=0)"
-  done
-  go test -race -count=1 ./...
-)
+for mod in readers/pdf:tided-reader-pdf drivers/cdp:tided-driver-cdp; do
+  dir="${mod%:*}"
+  bin="${mod#*:}"
+  (
+    cd "$ROOT/$dir"
+    UNFMT="$(gofmt -l .)"
+    if [ -n "$UNFMT" ]; then
+      echo "FAIL: unformatted Go files in $dir:" >&2
+      echo "$UNFMT" >&2
+      exit 1
+    fi
+    go vet ./...
+    for pair in darwin:arm64 linux:amd64 windows:amd64; do
+      os_name="${pair%:*}"
+      arch_name="${pair#*:}"
+      GOOS="$os_name" GOARCH="$arch_name" CGO_ENABLED=0 go build -o "$TMP_BUILD/$bin-$os_name-$arch_name" .
+      echo "  built $bin ($os_name/$arch_name, CGO_ENABLED=0)"
+    done
+    go test -race -count=1 ./...
+  )
+done
 
-echo "==> [ci] 4. DCO sign-off check"
+echo "==> [ci] 4. Node driver contract tests (drivers/playwright)"
+if command -v node >/dev/null 2>&1; then
+  node "$ROOT/drivers/playwright/test_driver.mjs"
+else
+  echo "  note: node not installed; skipped drivers/playwright unit check"
+fi
+
+echo "==> [ci] 5. DCO sign-off check"
 for sha in $(git rev-list HEAD); do
   if ! git show -s --format=%B "$sha" | grep -q '^Signed-off-by: '; then
     echo "FAIL: commit missing Signed-off-by trailer: $sha" >&2
