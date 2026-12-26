@@ -307,6 +307,30 @@ func TestCDPDriverScreenshotPackageSelectorAndErrors(t *testing.T) {
 		if !strings.Contains(resp.Error, "HTTP 404") {
 			t.Fatalf("expected HTTP 404 fail-closed error, got %q", resp.Error)
 		}
+		if resp.Status != 404 || len(resp.Files) != 0 {
+			t.Fatalf("a refused page has to report its status as data and no file: status %d, %d files", resp.Status, len(resp.Files))
+		}
+	})
+
+	t.Run("a loaded page reports the status the browser saw", func(t *testing.T) {
+		beh := &mockCDPBehavior{
+			httpStatus: 200,
+			finalURL:   "http://127.0.0.1:9999/page",
+			html:       "<html><body><p>Served page text.</p></body></html>",
+			png:        samplePNG,
+		}
+		wsURL := startMockCDPServer(t, beh)
+		t.Setenv("TIDED_CDP_URL", wsURL)
+		for _, capture := range []string{"snapshot", "package", "screenshot"} {
+			resp := handleRequest(context.Background(), WorkerRequest{Source: "http://127.0.0.1:9999/page", Shape: "page", Driver: "cdp", Capture: capture})
+			if resp.Error != "" || resp.Status != 200 {
+				t.Fatalf("capture %s: status %d, error %q", capture, resp.Status, resp.Error)
+			}
+			wire, err := json.Marshal(resp)
+			if err != nil || !strings.Contains(string(wire), `"status":200`) {
+				t.Fatalf("capture %s: the status is not on the wire: %s", capture, wire)
+			}
+		}
 	})
 
 	t.Run("max_bytes ceiling enforced on PNG and DOM", func(t *testing.T) {

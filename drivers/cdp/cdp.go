@@ -551,7 +551,7 @@ func runCDPCapture(ctx context.Context, opts cdpCaptureOptions) (cdpCaptureResul
 	}
 
 	if sess.httpStatus >= 400 {
-		return cdpCaptureResult{}, fmt.Errorf("%s: HTTP %d", finalURL, sess.httpStatus)
+		return cdpCaptureResult{}, &httpStatusError{URL: finalURL, Status: sess.httpStatus}
 	}
 
 	res := cdpCaptureResult{
@@ -598,3 +598,12 @@ func runCDPCapture(ctx context.Context, opts cdpCaptureOptions) (cdpCaptureResul
 
 	return res, nil
 }
+
+// httpStatusError is a document the server answered with a status of 400 or above. The status
+// travels to the keeper as data, so it does not have to read it out of the message.
+type httpStatusError struct {
+	URL    string
+	Status int
+}
+
+func (e *httpStatusError) Error() string { return fmt.Sprintf("%s: HTTP %d", e.URL, e.Status) }

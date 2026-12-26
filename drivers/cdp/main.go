@@ -10,6 +10,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"io"
@@ -65,7 +66,11 @@ type WorkerResponse struct {
 	SourceAsOf      string       `json:"source_as_of,omitempty"`
 	SourceAsOfBasis string       `json:"source_as_of_basis,omitempty"`
 	ReaderTruncated bool         `json:"reader_truncated,omitempty"`
-	Error           string       `json:"error,omitempty"`
+	// Status is the HTTP status of the document the browser loaded, when it saw one. The keeper
+	// reads a status of 400 or above as that failure, and after a failed plain fetch it adopts
+	// a browser result only with a 2xx status of its own.
+	Status int    `json:"status,omitempty"`
+	Error  string `json:"error,omitempty"`
 }
 
 type artifactEntry struct {
@@ -208,6 +213,10 @@ func handleRequest(ctx context.Context, req WorkerRequest) WorkerResponse {
 		MaxBytes:     maxBytes,
 	})
 	if err != nil {
+		var refused *httpStatusError
+		if errors.As(err, &refused) {
+			return WorkerResponse{Error: err.Error(), Status: refused.Status}
+		}
 		return WorkerResponse{Error: err.Error()}
 	}
 
@@ -241,6 +250,7 @@ func handleRequest(ctx context.Context, req WorkerRequest) WorkerResponse {
 			FinalURL:    capRes.FinalURL,
 			ContentType: "application/json",
 			RawBytes:    len(capRes.PNG),
+			Status:      capRes.HTTPStatus,
 		}
 	}
 
@@ -296,6 +306,7 @@ func handleRequest(ctx context.Context, req WorkerRequest) WorkerResponse {
 			FinalURL:    capRes.FinalURL,
 			ContentType: "application/json",
 			RawBytes:    len(capRes.HTML),
+			Status:      capRes.HTTPStatus,
 		}
 	}
 
@@ -332,6 +343,7 @@ func handleRequest(ctx context.Context, req WorkerRequest) WorkerResponse {
 		FinalURL:    capRes.FinalURL,
 		ContentType: mime,
 		RawBytes:    len(capRes.HTML),
+		Status:      capRes.HTTPStatus,
 	}
 }
 
