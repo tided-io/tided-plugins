@@ -2,6 +2,18 @@
 
 Isolated Playwright `fetch-worker` driver for TIDED supporting `render_wait` timers, CSS selector waiting, real HTTP status detection, and viewport or full-page PNG snapshots.
 
+## What the keeper checks and what this driver reports
+
+Before it starts this driver, the keeper checks the source against `robots.txt`, paces the origin,
+and hands over the URL it checked: normalised, with an ASCII host. The driver loads that one
+document.
+
+The answer carries `status`, the HTTP status of the document the browser loaded, on a success and
+on a refusal alike (`{"error": "...: HTTP 403", "status": 403}`). The keeper reads a status of 400
+or above as that failure. After a plain fetch failed, `tided fetch -auto` and a module's
+`fallback_drivers` adopt a browser result only with a `2xx` status of its own, which is why they
+start this driver for a `403` and leave the built-in `--dump-dom` browser out. A document the browser saw no response for is reported with no `status`.
+
 ## Setup
 
 ```sh

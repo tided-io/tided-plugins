@@ -15,4 +15,5 @@ Keep [`tided-io/tided`](https://github.com/tided-io/tided) lean (`CGO_ENABLED=0`
 - **Process isolation:** Every plugin executes in a child process with a stripped environment, a fresh temporary working directory, and bounded stdout/stderr pipes.
 - **No store access:** Plugins never read or mutate `$TIDED_HOME`.
 - **Fail closed:** Missing runtime dependencies, unsupported inputs, or parse errors return explicit structured errors rather than silent empty success.
+- **Status as data:** A fetch driver reports `status`, the HTTP status of the document it loaded, on a success and on a refusal. The keeper decides from that field; it does not read a status out of error text.
 - **Open wire contracts:** Canonical JSON schemas live in [`tided-io/tided-spec`](https://github.com/tided-io/tided-spec).

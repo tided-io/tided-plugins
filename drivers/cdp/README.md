@@ -9,6 +9,18 @@ Zero-dependency pure-Go external `fetch-worker` driver for TIDED using the Chrom
 - **PNG snapshots (viewport or full-page):** Captures PNG via CDP `Page.captureScreenshot` for `capture = "screenshot"`, `tools = ["screenshot"]`, or `capture = "package"` with `TIDED_FULL_PAGE=1` and `TIDED_VIEWPORT=1440,900`.
 - **Single static binary:** Zero Node.js or Python dependencies; builds with `CGO_ENABLED=0` for macOS, Linux, and Windows.
 
+## What the keeper checks and what this driver reports
+
+Before it starts this driver, the keeper checks the source against `robots.txt`, paces the origin,
+and hands over the URL it checked: normalised, with an ASCII host. The driver loads that one
+document.
+
+The answer carries `status`, the HTTP status of the document the browser loaded, on a success and
+on a refusal alike (`{"error": "...: HTTP 403", "status": 403}`). The keeper reads a status of 400
+or above as that failure. After a plain fetch failed, `tided fetch -auto` and a module's
+`fallback_drivers` adopt a browser result only with a `2xx` status of its own, which is why they
+start this driver for a `403` and leave the built-in `--dump-dom` browser out.
+
 ## Build & Use
 
 ```sh
