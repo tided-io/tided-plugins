@@ -128,7 +128,18 @@ function hasTool(tools, name) {
   return Array.isArray(tools) && tools.some((t) => String(t).trim().toLowerCase() === name);
 }
 
+// buildWorkerResponse answers with the files and, as data, the HTTP status of the document the
+// browser loaded when it saw one. The keeper reads a status of 400 or above as that failure, and
+// after a failed plain fetch it adopts a browser result only with a 2xx status of its own.
 export function buildWorkerResponse(req, cap) {
+  const resp = buildResponse(req, cap);
+  if (resp.error === undefined && cap.httpStatus > 0) {
+    resp.status = cap.httpStatus;
+  }
+  return resp;
+}
+
+function buildResponse(req, cap) {
   const maxBytes = req.max_bytes > 0 ? req.max_bytes : DEFAULT_MAX_BYTES;
   const captureMode = String(req.capture || "snapshot").trim() || "snapshot";
   const driverName = String(req.driver || "playwright").trim() || "playwright";
@@ -139,7 +150,7 @@ export function buildWorkerResponse(req, cap) {
   const finalURL = cap.finalURL || req.source;
 
   if (cap.httpStatus >= 400) {
-    return { error: `${finalURL}: HTTP ${cap.httpStatus}` };
+    return { error: `${finalURL}: HTTP ${cap.httpStatus}`, status: cap.httpStatus };
   }
   if (captureMode !== "screenshot" && htmlBuf.length > maxBytes) {
     return { error: `${finalURL}: rendered body exceeds bytes_per_fetch limit (${maxBytes} bytes)` };
@@ -306,7 +317,9 @@ export async function handleRequest(req, { env = process.env, loader = loadPlayw
     }
 
     const finalURL = page.url() || req.source;
-    const httpStatus = response ? response.status() : 200;
+    // No response object means the browser saw no document response; that is reported as no
+    // status, never as a 200 the page did not give.
+    const httpStatus = response ? response.status() : 0;
     const contentType = (response && response.headers()["content-type"]) || "text/html";
     const html = wantDOM ? await page.content() : "";
     const png = wantPNG ? await page.screenshot({ type: "png", fullPage }) : null;

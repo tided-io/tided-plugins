@@ -61,12 +61,25 @@ const err404 = buildWorkerResponse(
   { finalURL: "https://example.invalid/missing", httpStatus: 404, html: "Not Found", viewport: parseViewport("") }
 );
 assert.match(err404.error, /HTTP 404/);
+assert.equal(err404.status, 404, "a refused page reports its status as data");
+assert.equal(err404.files, undefined);
+assert.equal(shotResp.status, 200, "a loaded page reports the status the browser saw");
+assert.equal(pkgResp.status, 200);
+
+// 4b. A document the browser saw no response for reports no status, and the manifest keeps its default.
+const noStatus = buildWorkerResponse(
+  { source: "https://example.invalid/app", shape: "page" },
+  { finalURL: "https://example.invalid/app", httpStatus: 0, html: "<html><body><p>text</p></body></html>", viewport: parseViewport("") }
+);
+assert.equal(noStatus.error, undefined);
+assert.equal("status" in noStatus, false);
 
 const errCap = buildWorkerResponse(
   { source: "https://example.invalid/big", capture: "screenshot", max_bytes: 5 },
   { finalURL: "https://example.invalid/big", httpStatus: 200, png: samplePNG, viewport: parseViewport("") }
 );
 assert.match(errCap.error, /bytes_per_fetch/);
+assert.equal("status" in errCap, false, "a local limit is not the page's answer");
 
 // 5. Missing playwright fails closed cleanly
 const missingResp = await handleRequest(
